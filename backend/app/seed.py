@@ -36,6 +36,8 @@ THEATERS = [
     ("Marquee Astoria", "Queens, NY 11106", [1, 4, 5, 7, 8, 9, 10, 11]),
     ("Marquee Hoboken", "Hoboken, NJ 07030", [3, 4, 6]),
 ]
+# Movies that cost the same at every showing, instead of the usual time and theater pricing.
+FLAT_PRICES = {"Red Comet": 15.0}
 ROOM_SEATS = [120, 90, 64]
 START_TIMES = [(12, 30), (15, 45), (19, 0), (22, 15)]
 
@@ -77,6 +79,7 @@ def run(conn: sqlite3.Connection, today: date | None = None) -> None:
                         showing_id += 1
                         t = f"{day.isoformat()}T{h:02d}:{m + j % 3 * 10:02d}"
                         price = (14.5 if h < 17 else 18.5) + (2 if tid == 1 else 0)
+                        price = FLAT_PRICES.get(MOVIES[mid - 1][0], price)
                         showings.append((showing_id, tid, mid, t, price, ROOM_SEATS[j % len(ROOM_SEATS)]))
         conn.executemany(
             "INSERT INTO showing (id, theater_id, movie_id, time, price) VALUES (?,?,?,?,?)",
@@ -95,17 +98,18 @@ def run(conn: sqlite3.Connection, today: date | None = None) -> None:
         # Walk-in sales so "popular" and "seats left" have something to show.
         demand = {i: m[6] for i, m in enumerate(MOVIES, start=1)}
         walk_ins = []
-        for sid, _tid, mid, t, _price, seats in showings:
+        for sid, _tid, mid, t, price, seats in showings:
             n = min(seats - 3, (sid * 37 % 23) + demand[mid])
             if t[:10] > (today + timedelta(days=1)).isoformat():
                 n //= 3  # fewer sales further out
-            walk_ins += [(2, sid)] * n
-        conn.executemany("INSERT INTO booking (user_id, showing_id, status) VALUES (?,?,'confirmed')", walk_ins)
+            walk_ins += [(2, sid, price)] * n
+        conn.executemany("INSERT INTO booking (user_id, showing_id, status, price_paid) VALUES (?,?,'confirmed',?)", walk_ins)
 
         # The demo account has 2 tickets for Red Comet tomorrow evening at Union Square.
         tomorrow = (today + timedelta(days=1)).isoformat()
         demo_show = next(s for s in showings if s[2] == 3 and s[1] == 1 and s[3].startswith(f"{tomorrow}T19"))
-        conn.executemany("INSERT INTO booking (user_id, showing_id, status) VALUES (1,?,'confirmed')", [(demo_show[0],)] * 2)
+        conn.executemany("INSERT INTO booking (user_id, showing_id, status, purchased_at, price_paid) VALUES (1,?,'confirmed',?,?)",
+                         [(demo_show[0], datetime.now().isoformat(timespec="microseconds"), demo_show[4])] * 2)
         conn.execute("COMMIT")
     except Exception:
         conn.execute("ROLLBACK")

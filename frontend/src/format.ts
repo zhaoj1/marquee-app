@@ -1,3 +1,5 @@
+import type { Booking } from './types';
+
 // Showing times are local 'YYYY-MM-DDTHH:MM' strings; parse them as local time
 // (new Date('YYYY-MM-DD') would be read as UTC).
 export function parseLocal(s: string): Date {
@@ -22,3 +24,26 @@ export function dayLabel(date: string): string {
   if (diff === 1) return 'Tomorrow';
   return d.toLocaleDateString([], { weekday: 'short' });
 }
+
+// "#41–#52" for a consecutive run, otherwise every number.
+export function numbers(ids: number[]) {
+  const [first, last] = [ids[0], ids[ids.length - 1]];
+  if (ids.length > 2 && last - first === ids.length - 1) return `#${first}–#${last}`;
+  return ids.map((id) => `#${id}`).join(', ');
+}
+
+// What a set of tickets actually cost, from the prices saved at purchase.
+export const paid = (tickets: Booking[]) => tickets.reduce((sum, t) => sum + t.price_paid, 0);
+export const ticketPrices = (tickets: Booking[]) => [...new Set(tickets.map((t) => t.price_paid))].map(money).join(', ');
+
+// Splits tickets into the orders they were bought in, oldest first (unrecorded ones lead).
+export function purchases<T extends Booking>(tickets: T[]) {
+  const orders = new Map<string, T[]>();
+  for (const t of tickets) {
+    const at = t.purchased_at ?? '';
+    orders.set(at, [...(orders.get(at) ?? []), t]);
+  }
+  return [...orders].sort(([a], [b]) => a.localeCompare(b)).map(([at, items]) => ({ at, items }));
+}
+
+export const boughtLabel = (at: string) => (at ? `Bought ${fmtDay(at)}, ${fmtTime(at)}` : 'Purchase time not recorded');

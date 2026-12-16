@@ -173,7 +173,7 @@ def list_bookings(user: dict = Depends(current_user), conn: sqlite3.Connection =
     rows = conn.execute(
         f"""SELECT b.id, b.user_id, b.showing_id, b.status,
                    s.theater_id, s.movie_id, s.time, s.price,
-                   {MOVIE_COLS}, t.name AS t_name, t.location AS t_location
+                   {MOVIE_COLS}, t.name AS t_name, t.location AS t_location, b.purchased_at, b.price_paid
             FROM booking b
             JOIN showing s ON s.id = b.showing_id
             JOIN movies m  ON m.id = s.movie_id
@@ -186,6 +186,7 @@ def list_bookings(user: dict = Depends(current_user), conn: sqlite3.Connection =
     for r in rows:
         out.append({
             "id": r[0], "user_id": r["user_id"], "showing_id": r["showing_id"], "status": r["status"],
+            "purchased_at": r["purchased_at"], "price_paid": r["price_paid"],
             "showing": {"id": r["showing_id"], "theater_id": r["theater_id"], "movie_id": r["movie_id"],
                         "time": r["time"], "price": r["price"]},
             "movie": {"id": r["movie_id"], "name": r["name"], "image_bucket": r["image_bucket"], "genre": r["genre"],
@@ -202,7 +203,7 @@ def create_booking(body: schemas.BookingIn, user: dict = Depends(current_user),
     # requests can't both see the last seats as free and overbook the room.
     conn.execute("BEGIN IMMEDIATE")
     try:
-        s = conn.execute(f"SELECT s.id, s.time, {SEATS_LEFT_SQL} AS seats_left FROM showing s WHERE s.id = ?",
+        s = conn.execute(f"SELECT s.id, s.time, s.price, {SEATS_LEFT_SQL} AS seats_left FROM showing s WHERE s.id = ?",
                          (body.showing_id,)).fetchone()
         if not s:
             raise HTTPException(404, "Showing not found.")
@@ -211,13 +212,17 @@ def create_booking(body: schemas.BookingIn, user: dict = Depends(current_user),
         if s["seats_left"] < body.quantity:
             raise HTTPException(409, "This showing is sold out." if s["seats_left"] <= 0
                                 else f"Only {s['seats_left']} seats left for this showing.")
-        ids = [conn.execute("INSERT INTO booking (user_id, showing_id, status) VALUES (?,?,'confirmed')",
-                            (user["id"], s["id"])).lastrowid for _ in range(body.quantity)]
+        # One timestamp for the whole order: it's what tells purchases apart.
+        bought = datetime.now().isoformat(timespec="microseconds")
+        ids = [conn.execute("INSERT INTO booking (user_id, showing_id, status, purchased_at, price_paid) "
+                            "VALUES (?,?,'confirmed',?,?)",
+                            (user["id"], s["id"], bought, s["price"])).lastrowid for _ in range(body.quantity)]
         conn.execute("COMMIT")
     except Exception:
         conn.execute("ROLLBACK")
         raise
-    return [{"id": i, "user_id": user["id"], "showing_id": s["id"], "status": "confirmed"} for i in ids]
+    return [{"id": i, "user_id": user["id"], "showing_id": s["id"], "status": "confirmed",
+             "purchased_at": bought, "price_paid": s["price"]} for i in ids]
 
 
 # ---------- app ----------

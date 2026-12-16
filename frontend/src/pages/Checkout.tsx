@@ -69,7 +69,7 @@ export function Checkout() {
       const order: Order = {
         userId: bookings[0].user_id,
         bookingIds: bookings.map((b) => b.id),
-        movie, theater: show.theater, time: show.time, price: show.price,
+        movie, theater: show.theater, time: show.time, price: bookings[0].price_paid,
       };
       // replace: Back from the success page must not land on a page that can buy again.
       navigate('/booked', { replace: true, state: order });

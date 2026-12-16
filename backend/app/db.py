@@ -65,7 +65,9 @@ CREATE TABLE IF NOT EXISTS booking (
     id         INTEGER PRIMARY KEY,
     user_id    INTEGER NOT NULL REFERENCES user(id) ON DELETE CASCADE,
     showing_id INTEGER NOT NULL REFERENCES showing(id) ON DELETE CASCADE,
-    status     TEXT NOT NULL DEFAULT 'confirmed' CHECK (status IN ('confirmed', 'cancelled'))
+    status     TEXT NOT NULL DEFAULT 'confirmed' CHECK (status IN ('confirmed', 'cancelled')),
+    purchased_at TEXT,             -- local time of the order; NULL if never recorded
+    price_paid   REAL              -- what this ticket cost when it was bought
 );
 
 CREATE INDEX IF NOT EXISTS idx_showing_movie   ON showing(movie_id, time);
@@ -88,3 +90,13 @@ def connect(path: str) -> sqlite3.Connection:
 
 def init(conn: sqlite3.Connection) -> None:
     conn.executescript(SCHEMA)
+    # CREATE TABLE IF NOT EXISTS leaves older databases as they were, so add newer columns here.
+    columns = {c["name"] for c in conn.execute("PRAGMA table_info(booking)")}
+    if "purchased_at" not in columns:
+        conn.execute("ALTER TABLE booking ADD COLUMN purchased_at TEXT")
+    if "price_paid" not in columns:
+        # Showing prices haven't changed since these were bought, so they're what was paid.
+        conn.execute("BEGIN IMMEDIATE")
+        conn.execute("ALTER TABLE booking ADD COLUMN price_paid REAL")
+        conn.execute("UPDATE booking SET price_paid = (SELECT price FROM showing WHERE showing.id = booking.showing_id)")
+        conn.execute("COMMIT")

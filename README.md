@@ -80,7 +80,7 @@ On Windows, use `python` instead of `python3`, and activate the environment with
 ## Tests and checks
 
 ```bash
-cd backend && pytest               # 12 API tests
+cd backend && pytest               # 15 API tests
 cd frontend && npm run build       # type-check + production build
 ```
 
@@ -111,10 +111,10 @@ The two `POST auth` routes on the board are split into `/auth/signup` and `/auth
 | showing | id, theater_id, movie_id, time, price |
 | room | id, theater_id, seats |
 | room_movie | id, room_id, movie_id |
-| booking | id, user_id, showing_id, status |
+| booking | id, user_id, showing_id, status, *purchased_at, price_paid* |
 | session | token_hash, user_id, expires_at |
 
-The movie columns in italics and the `session` table are additions to the board's model. `roomMovie` is named `room_movie` in SQL.
+The columns in italics and the `session` table are additions to the board's model. `roomMovie` is named `room_movie` in SQL.
 
 ## Design notes
 

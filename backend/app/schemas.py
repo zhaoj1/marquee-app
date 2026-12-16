@@ -1,6 +1,6 @@
 """Request and response models."""
 import re
-from typing import Literal
+from typing import Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -101,6 +101,8 @@ class BookingOut(BaseModel):
     user_id: int
     showing_id: int
     status: Literal["confirmed", "cancelled"]
+    purchased_at: Optional[str] = None  # local time; None for tickets bought before it was recorded
+    price_paid: Optional[float] = None  # per ticket, at the time of purchase
 
 
 class BookingDetail(BookingOut):

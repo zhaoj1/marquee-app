@@ -1,6 +1,6 @@
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth';
-import { fmtDay, fmtTime, money, plural } from '../format';
+import { fmtDay, fmtTime, money, numbers, plural } from '../format';
 import type { MovieBase, Theater } from '../types';
 
 // What the review page hands over once a purchase goes through.
@@ -11,13 +11,6 @@ export interface Order {
   theater: Theater;
   time: string;
   price: number;
-}
-
-// "#41–#52" for a consecutive run, otherwise every number.
-function numbers(ids: number[]) {
-  const [first, last] = [ids[0], ids[ids.length - 1]];
-  if (ids.length > 2 && last - first === ids.length - 1) return `#${first}–#${last}`;
-  return ids.map((id) => `#${id}`).join(', ');
 }
 
 export function Booked() {

@@ -62,6 +62,8 @@ export interface Booking {
   user_id: number;
   showing_id: number;
   status: 'confirmed' | 'cancelled';
+  purchased_at: string | null; // local time; null if bought before it was recorded
+  price_paid: number; // per ticket, at the time of purchase
 }
 
 export interface BookingDetail extends Booking {

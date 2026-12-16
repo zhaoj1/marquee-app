@@ -128,3 +128,42 @@ def test_quantity_limits(client):
     assert book(show["seats_left"] + 1).status_code == 409
     r = book(9)  # no per-order cap, only the seats left
     assert r.status_code == 201 and len(r.json()) == 9
+
+
+def test_purchase_time_recorded_per_order(client):
+    h = login(client)
+    show = future_showing(client, min_seats=3)
+    book = lambda n: client.post("/api/booking/", json={"showing_id": show["id"], "quantity": n}, headers=h).json()
+    started = datetime.now().isoformat()
+    first, second = book(2), book(1)
+    assert len({b["purchased_at"] for b in first}) == 1
+    assert started <= first[0]["purchased_at"] < second[0]["purchased_at"] <= datetime.now().isoformat()
+    listed = {b["id"]: b["purchased_at"] for b in client.get("/api/booking/", headers=h).json()}
+    assert all(listed[b["id"]] == b["purchased_at"] for b in first + second)
+
+
+def test_price_paid_survives_price_change(client):
+    h = login(client)
+    show = future_showing(client, min_seats=2)
+    bought = client.post("/api/booking/", json={"showing_id": show["id"], "quantity": 2}, headers=h).json()
+    assert [b["price_paid"] for b in bought] == [show["price"]] * 2
+    conn = db.connect(client.db_path)
+    conn.execute("UPDATE showing SET price = price + 5 WHERE id = ?", (show["id"],))
+    conn.close()
+    listed = {b["id"]: b for b in client.get("/api/booking/", headers=h).json()}
+    assert all(listed[b["id"]]["price_paid"] == show["price"] for b in bought)
+    assert listed[bought[0]["id"]]["showing"]["price"] == show["price"] + 5
+
+
+def test_old_database_gains_purchase_columns(tmp_path):
+    conn = db.connect(str(tmp_path / "old.db"))
+    db.init(conn)
+    conn.execute("ALTER TABLE booking DROP COLUMN purchased_at")  # the schema before this change
+    conn.execute("ALTER TABLE booking DROP COLUMN price_paid")
+    conn.execute("PRAGMA foreign_keys = OFF")
+    conn.execute("INSERT INTO showing (id, theater_id, movie_id, time, price) VALUES (1, 1, 1, '2030-01-01T19:00', 14.5)")
+    conn.execute("INSERT INTO booking (user_id, showing_id, status) VALUES (1, 1, 'confirmed')")
+    db.init(conn)
+    db.init(conn)  # safe to run again
+    assert [tuple(r) for r in conn.execute("SELECT id, purchased_at, price_paid FROM booking")] == [(1, None, 14.5)]
+    conn.close()
