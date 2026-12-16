@@ -1,0 +1,90 @@
+"""SQLite connection and schema.
+
+Tables follow the data model from the design board (user, movies, theater,
+showing, room, roomMovie, booking), each with its own id. Two additions:
+`session` holds login tokens, and `movies` carries a few display columns.
+"""
+import os
+import sqlite3
+
+DEFAULT_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), "marquee.db")
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS user (
+    id            INTEGER PRIMARY KEY,
+    email         TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    name          TEXT NOT NULL,
+    address       TEXT NOT NULL DEFAULT '',
+    password_hash TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS session (
+    token_hash TEXT PRIMARY KEY,
+    user_id    INTEGER NOT NULL REFERENCES user(id) ON DELETE CASCADE,
+    expires_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS movies (
+    id           INTEGER PRIMARY KEY,
+    name         TEXT NOT NULL,
+    image_bucket TEXT NOT NULL,
+    genre        TEXT NOT NULL DEFAULT '',
+    runtime_min  INTEGER NOT NULL DEFAULT 0,
+    rating       TEXT NOT NULL DEFAULT '',
+    tagline      TEXT NOT NULL DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS theater (
+    id       INTEGER PRIMARY KEY,
+    location TEXT NOT NULL,
+    name     TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS room (
+    id         INTEGER PRIMARY KEY,
+    theater_id INTEGER NOT NULL REFERENCES theater(id) ON DELETE CASCADE,
+    seats      INTEGER NOT NULL CHECK (seats > 0)
+);
+
+CREATE TABLE IF NOT EXISTS room_movie (
+    id       INTEGER PRIMARY KEY,
+    room_id  INTEGER NOT NULL REFERENCES room(id) ON DELETE CASCADE,
+    movie_id INTEGER NOT NULL REFERENCES movies(id) ON DELETE CASCADE,
+    UNIQUE (room_id, movie_id)
+);
+
+CREATE TABLE IF NOT EXISTS showing (
+    id         INTEGER PRIMARY KEY,
+    theater_id INTEGER NOT NULL REFERENCES theater(id) ON DELETE CASCADE,
+    movie_id   INTEGER NOT NULL REFERENCES movies(id) ON DELETE CASCADE,
+    time       TEXT NOT NULL,          -- local time, 'YYYY-MM-DDTHH:MM'
+    price      REAL NOT NULL CHECK (price >= 0)
+);
+
+CREATE TABLE IF NOT EXISTS booking (
+    id         INTEGER PRIMARY KEY,
+    user_id    INTEGER NOT NULL REFERENCES user(id) ON DELETE CASCADE,
+    showing_id INTEGER NOT NULL REFERENCES showing(id) ON DELETE CASCADE,
+    status     TEXT NOT NULL DEFAULT 'confirmed' CHECK (status IN ('confirmed', 'cancelled'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_showing_movie   ON showing(movie_id, time);
+CREATE INDEX IF NOT EXISTS idx_showing_theater ON showing(theater_id);
+CREATE INDEX IF NOT EXISTS idx_booking_showing ON booking(showing_id, status);
+CREATE INDEX IF NOT EXISTS idx_booking_user    ON booking(user_id);
+CREATE INDEX IF NOT EXISTS idx_room_theater    ON room(theater_id);
+"""
+
+
+def connect(path: str) -> sqlite3.Connection:
+    # isolation_level=None: autocommit by default; multi-statement writes use
+    # explicit BEGIN ... COMMIT so we control locking (see create_booking).
+    conn = sqlite3.connect(path, isolation_level=None, check_same_thread=False, timeout=10)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    conn.execute("PRAGMA journal_mode = WAL")
+    return conn
+
+
+def init(conn: sqlite3.Connection) -> None:
+    conn.executescript(SCHEMA)
