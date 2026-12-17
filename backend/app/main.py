@@ -6,11 +6,13 @@ Routes (all under /api), matching the design board:
     POST /auth/logout            end the session
     GET  /auth/me                current user (restores a session on reload)
     GET  /movies/?query=         all movies, most booked first; optional name search
+    GET  /movies/{id}/           one movie with synopsis, cast and credits
     GET  /theaters/?query=       all theaters; optional location/name search
     GET  /theaters/{movie_id}/   showings for a movie, with seats left
     GET  /booking/               the signed-in user's bookings
     POST /booking/               book tickets for a showing
 """
+import json
 import os
 import sqlite3
 from contextlib import asynccontextmanager
@@ -126,6 +128,16 @@ def list_movies(query: str = "", conn: sqlite3.Connection = Depends(get_conn)):
         params = (q,)
     sql += " ORDER BY booked DESC, m.name"
     return [dict(r) for r in conn.execute(sql, params)]
+
+
+@router.get("/movies/{movie_id}/", response_model=schemas.MovieDetail)
+def get_movie(movie_id: int, conn: sqlite3.Connection = Depends(get_conn)):
+    row = conn.execute(
+        f"SELECT {MOVIE_COLS}, m.synopsis, m.release_date, m.director, m.producer, m.writer, m.cast_members "
+        "FROM movies m WHERE m.id = ?", (movie_id,)).fetchone()
+    if not row:
+        raise HTTPException(404, "Movie not found.")
+    return {**dict(row), "cast_members": json.loads(row["cast_members"] or "[]")}
 
 
 # ---------- theaters ----------

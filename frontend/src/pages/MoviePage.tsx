@@ -1,18 +1,23 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api, ApiError, messageOf } from '../api';
 import { useAuth } from '../auth';
 import { Poster } from '../components/Poster';
 import { QuantityPicker } from '../components/QuantityPicker';
-import { dayLabel, fmtDay, fmtTime, isPast, money, runtime } from '../format';
-import type { Movie, Showing, Theater } from '../types';
+import { dayLabel, fmtDate, fmtDay, fmtTime, isPast, money, runtime } from '../format';
+import type { MovieDetail, Showing, Theater } from '../types';
 
 export function MoviePage() {
   const movieId = Number(useParams().id);
   const navigate = useNavigate();
   const { user, ready, openAuth } = useAuth();
 
-  const [movie, setMovie] = useState<Movie | null | undefined>(undefined); // null = not found
+  // The tab is kept in the address (?tab=details), so a refresh stays on it.
+  const [search, setSearch] = useSearchParams();
+  const tab = search.get('tab') === 'details' ? 'details' : 'showtimes';
+  const setTab = (t: 'showtimes' | 'details') => setSearch(t === 'details' ? { tab: t } : {}, { replace: true });
+
+  const [movie, setMovie] = useState<MovieDetail | null | undefined>(undefined); // null = not found
   const [shows, setShows] = useState<Showing[]>([]);
   const [day, setDay] = useState<string | null>(null);
   const [pickId, setPickId] = useState<number | null>(null);
@@ -24,10 +29,10 @@ export function MoviePage() {
   useEffect(() => {
     let live = true;
     setMovie(undefined); setPickId(null); setError('');
-    Promise.all([api.movies(), loadShows()])
-      .then(([movies, s]) => {
+    Promise.all([api.movie(movieId), loadShows()])
+      .then(([m, s]) => {
         if (!live) return;
-        setMovie(movies.find((m) => m.id === movieId) ?? null);
+        setMovie(m);
         setDay(s[0]?.time.slice(0, 10) ?? null);
       })
       .catch((e) => {
@@ -85,64 +90,85 @@ export function MoviePage() {
       </section>
 
       <section className="band">
-        <div className="wrap two">
-          <div>
-            <div className="bar">
-              <h2>Showtimes</h2>
-              <div className="tabs" role="tablist">
-                {days.map((d) => (
-                  <button key={d} type="button" role="tab" className="tab" aria-selected={d === day}
-                    onClick={() => { setDay(d); setPickId(null); }}>
-                    {dayLabel(d)} · {fmtDay(`${d}T00:00`)}
-                  </button>
-                ))}
-              </div>
-            </div>
-            {byTheater.length === 0 && <p className="empty">No showings this day.</p>}
-            {byTheater.map(({ theater, shows: ts }) => (
-              <div className="th" key={theater.id}>
-                <h3>{theater.name}</h3>
-                <p>{theater.location}</p>
-                <div className="chips">
-                  {ts.map((s) => {
-                    const past = isPast(s.time);
-                    const sold = s.seats_left <= 0;
-                    return (
-                      <button key={s.id} type="button" className="chip" aria-pressed={s.id === pickId}
-                        disabled={past || sold} onClick={() => { setPickId(s.id); setError(''); }}>
-                        <b>{fmtTime(s.time)}</b>
-                        <span>{money(s.price)} · {past ? 'Started' : sold ? 'Sold out' : `${s.seats_left} seats left`}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
+        <div className="wrap">
+          <div className="ptabs" role="tablist">
+            <button type="button" role="tab" className="ptab" aria-selected={tab === 'showtimes'} onClick={() => setTab('showtimes')}>Showtimes</button>
+            <button type="button" role="tab" className="ptab" aria-selected={tab === 'details'} onClick={() => setTab('details')}>Details</button>
           </div>
 
-          <aside className="checkout" aria-live="polite">
-            {!pick ? (
-              <>
-                <h3>Book tickets</h3>
-                <p>Pick a showtime to see seats and the total.</p>
-                {error && <p className="err">{error}</p>}
-              </>
-            ) : (
-              <>
-                <div className="ticket-top">
-                  <h3>{movie.name}</h3>
-                  <p>{pick.theater.name}</p>
-                  <p>{fmtDay(pick.time)} · {fmtTime(pick.time)}</p>
+          {tab === 'details' ? (
+            <div className="facts">
+              <h2>Synopsis</h2>
+              <p>{movie.synopsis || 'No synopsis yet.'}</p>
+              <dl>
+                <dt>Release date</dt><dd>{movie.release_date ? fmtDate(movie.release_date) : '—'}</dd>
+                <dt>Runtime</dt><dd>{runtime(movie.runtime_min)}</dd>
+                <dt>Director</dt><dd>{movie.director || '—'}</dd>
+                <dt>Producer</dt><dd>{movie.producer || '—'}</dd>
+                <dt>Writer</dt><dd>{movie.writer || '—'}</dd>
+                <dt>Cast</dt><dd>{movie.cast_members.length ? movie.cast_members.join(', ') : '—'}</dd>
+              </dl>
+            </div>
+          ) : (
+            <div className="two">
+              <div>
+                <div className="bar">
+                  <div className="tabs" role="tablist">
+                    {days.map((d) => (
+                      <button key={d} type="button" role="tab" className="tab" aria-selected={d === day}
+                        onClick={() => { setDay(d); setPickId(null); }}>
+                        {dayLabel(d)} · {fmtDay(`${d}T00:00`)}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-                <p>{money(pick.price)} per ticket · {pick.seats_left} seats left</p>
-                <QuantityPicker value={qty} max={maxQty} onChange={setQty} />
-                <div className="total"><span>Total</span><b>{money(pick.price * qty)}</b></div>
-                <button className="btn gold" type="button" disabled={!ready || pick.seats_left <= 0} onClick={review}>
-                  {user || !ready ? 'Review order' : 'Sign in to book'}
-                </button>
-              </>
-            )}
-          </aside>
+                {byTheater.length === 0 && <p className="empty">No showings this day.</p>}
+                {byTheater.map(({ theater, shows: ts }) => (
+                  <div className="th" key={theater.id}>
+                    <h3>{theater.name}</h3>
+                    <p>{theater.location}</p>
+                    <div className="chips">
+                      {ts.map((s) => {
+                        const past = isPast(s.time);
+                        const sold = s.seats_left <= 0;
+                        return (
+                          <button key={s.id} type="button" className="chip" aria-pressed={s.id === pickId}
+                            disabled={past || sold} onClick={() => { setPickId(s.id); setError(''); }}>
+                            <b>{fmtTime(s.time)}</b>
+                            <span>{money(s.price)} · {past ? 'Started' : sold ? 'Sold out' : `${s.seats_left} seats left`}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <aside className="checkout" aria-live="polite">
+                {!pick ? (
+                  <>
+                    <h3>Book tickets</h3>
+                    <p>Pick a showtime to see seats and the total.</p>
+                    {error && <p className="err">{error}</p>}
+                  </>
+                ) : (
+                  <>
+                    <div className="ticket-top">
+                      <h3>{movie.name}</h3>
+                      <p>{pick.theater.name}</p>
+                      <p>{fmtDay(pick.time)} · {fmtTime(pick.time)}</p>
+                    </div>
+                    <p>{money(pick.price)} per ticket · {pick.seats_left} seats left</p>
+                    <QuantityPicker value={qty} max={maxQty} onChange={setQty} />
+                    <div className="total"><span>Total</span><b>{money(pick.price * qty)}</b></div>
+                    <button className="btn gold" type="button" disabled={!ready || pick.seats_left <= 0} onClick={review}>
+                      {user || !ready ? 'Review order' : 'Sign in to book'}
+                    </button>
+                  </>
+                )}
+              </aside>
+            </div>
+          )}
         </div>
       </section>
     </>

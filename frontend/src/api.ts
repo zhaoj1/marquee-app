@@ -1,5 +1,5 @@
 import type {
-  AuthResponse, Booking, BookingDetail, Movie, Showing, SignupInput, TheaterSummary, User,
+  AuthResponse, Booking, BookingDetail, Movie, MovieDetail, Showing, SignupInput, TheaterSummary, User,
 } from './types';
 
 export class ApiError extends Error {
@@ -99,6 +99,7 @@ export const api = {
   me: () => request<User>('GET', '/auth/me'),
 
   movies: (query?: string) => request<Movie[]>('GET', `/movies/${qs(query)}`),
+  movie: (id: number) => request<MovieDetail>('GET', `/movies/${id}/`),
   theaters: (query?: string) => request<TheaterSummary[]>('GET', `/theaters/${qs(query)}`),
   showings: (movieId: number) => request<Showing[]>('GET', `/theaters/${movieId}/`),
 

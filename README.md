@@ -17,7 +17,7 @@ marquee-app/
         ├── api.ts      typed client for every route
         ├── types.ts    mirrors backend schemas
         ├── auth.tsx    session + sign-in / sign-up modal
-        ├── pages/      Home, MoviePage, Checkout, Booked, Theaters, Tickets
+        ├── pages/      Home, MoviePage (Showtimes and Details tabs), Checkout, Booked, Theaters, Tickets
         └── components/ Header, Poster, QuantityPicker, ApiLog
 ```
 
@@ -80,7 +80,7 @@ On Windows, use `python` instead of `python3`, and activate the environment with
 ## Tests and checks
 
 ```bash
-cd backend && pytest               # 15 API tests
+cd backend && pytest               # 17 API tests
 cd frontend && npm run build       # type-check + production build
 ```
 
@@ -93,6 +93,7 @@ Reseed the database at any time with `python -m app.seed`, run from `backend/`. 
 | User can create an account | `POST /api/auth/signup` |
 | User can log in | `POST /api/auth/login` (also `POST /api/auth/logout`, `GET /api/auth/me`) |
 | Browse popular movies | `GET /api/movies/` (sorted by confirmed bookings) |
+| See a movie's synopsis, cast and credits | `GET /api/movies/{movie_id}/` |
 | Search for a movie by name | `GET /api/movies/?query=` |
 | Get showings for a movie | `GET /api/theaters/{movie_id}/` |
 | Search for a theater by location or name | `GET /api/theaters/?query=` |
@@ -106,7 +107,7 @@ The two `POST auth` routes on the board are split into `/auth/signup` and `/auth
 | Table | Columns |
 |---|---|
 | user | id, email, name, address, password_hash |
-| movies | id, name, image_bucket, *genre, runtime_min, rating, tagline* |
+| movies | id, name, image_bucket, *genre, runtime_min, rating, tagline, synopsis, release_date, director, producer, writer, cast_members* |
 | theater | id, location, name |
 | showing | id, theater_id, movie_id, time, price |
 | room | id, theater_id, seats |

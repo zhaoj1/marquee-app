@@ -4,11 +4,12 @@ Run `python -m app.seed` from backend/ to wipe and reseed the database.
 The server also reseeds on startup when the database is empty or every
 showing is in the past.
 """
+import json
 import sqlite3
 import sys
 from datetime import date, datetime, timedelta
 
-from . import db, security
+from . import db, movie_details, security
 
 DEMO_EMAIL = "demo@marquee.test"
 DEMO_PASSWORD = "popcorn"
@@ -60,9 +61,11 @@ def run(conn: sqlite3.Connection, today: date | None = None) -> None:
             conn.execute(f"DELETE FROM {table}")
 
         for i, (name, slug, genre, runtime, rating, tagline, _demand) in enumerate(MOVIES, start=1):
+            *text, cast = movie_details.DETAILS[name]
             conn.execute(
-                "INSERT INTO movies (id, name, image_bucket, genre, runtime_min, rating, tagline) VALUES (?,?,?,?,?,?,?)",
-                (i, name, f"s3://marquee-posters/{slug}.jpg", genre, runtime, rating, tagline),
+                "INSERT INTO movies (id, name, image_bucket, genre, runtime_min, rating, tagline, "
+                "synopsis, release_date, director, producer, writer, cast_members) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (i, name, f"s3://marquee-posters/{slug}.jpg", genre, runtime, rating, tagline, *text, json.dumps(cast)),
             )
 
         showings = []  # (id, theater_id, movie_id, time, price, seats)

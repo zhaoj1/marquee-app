@@ -4,8 +4,11 @@ Tables follow the data model from the design board (user, movies, theater,
 showing, room, roomMovie, booking), each with its own id. Two additions:
 `session` holds login tokens, and `movies` carries a few display columns.
 """
+import json
 import os
 import sqlite3
+
+from .movie_details import COLUMNS as DETAIL_COLUMNS, DETAILS
 
 DEFAULT_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), "marquee.db")
 
@@ -31,7 +34,13 @@ CREATE TABLE IF NOT EXISTS movies (
     genre        TEXT NOT NULL DEFAULT '',
     runtime_min  INTEGER NOT NULL DEFAULT 0,
     rating       TEXT NOT NULL DEFAULT '',
-    tagline      TEXT NOT NULL DEFAULT ''
+    tagline      TEXT NOT NULL DEFAULT '',
+    synopsis     TEXT NOT NULL DEFAULT '',
+    release_date TEXT NOT NULL DEFAULT '',   -- 'YYYY-MM-DD'
+    director     TEXT NOT NULL DEFAULT '',
+    producer     TEXT NOT NULL DEFAULT '',
+    writer       TEXT NOT NULL DEFAULT '',
+    cast_members TEXT NOT NULL DEFAULT '[]'  -- JSON list of names
 );
 
 CREATE TABLE IF NOT EXISTS theater (
@@ -100,3 +109,14 @@ def init(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE booking ADD COLUMN price_paid REAL")
         conn.execute("UPDATE booking SET price_paid = (SELECT price FROM showing WHERE showing.id = booking.showing_id)")
         conn.execute("COMMIT")
+
+    movie_columns = {c["name"] for c in conn.execute("PRAGMA table_info(movies)")}
+    for col in DETAIL_COLUMNS:
+        if col not in movie_columns:
+            conn.execute(f"ALTER TABLE movies ADD COLUMN {col} TEXT NOT NULL DEFAULT '{'[]' if col == 'cast_members' else ''}'")
+    # Fill in movies that were added before the details existed; ones that have details are left alone.
+    for name, (*text, cast) in DETAILS.items():
+        conn.execute(
+            f"UPDATE movies SET {', '.join(f'{c} = ?' for c in DETAIL_COLUMNS)} WHERE name = ? AND synopsis = ''",
+            (*text, json.dumps(cast), name),
+        )

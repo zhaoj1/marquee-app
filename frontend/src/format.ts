@@ -11,6 +11,7 @@ export function parseLocal(s: string): Date {
 
 export const fmtTime = (s: string) => parseLocal(s).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 export const fmtDay = (s: string) => parseLocal(s).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+export const fmtDate = (s: string) => parseLocal(`${s}T00:00`).toLocaleDateString([], { year: 'numeric', month: 'long', day: 'numeric' });
 export const money = (n: number) => `$${n.toFixed(2)}`;
 export const runtime = (min: number) => `${Math.floor(min / 60)}h ${min % 60}m`;
 export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;

@@ -62,6 +62,15 @@ class MovieBase(BaseModel):
     tagline: str
 
 
+class MovieDetail(MovieBase):
+    synopsis: str
+    release_date: str  # 'YYYY-MM-DD'
+    director: str
+    producer: str
+    writer: str
+    cast_members: list[str]
+
+
 class MovieOut(MovieBase):
     booked: int  # confirmed tickets across all showings, used for "popular"
 

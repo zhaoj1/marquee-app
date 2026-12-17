@@ -29,6 +29,15 @@ export interface MovieBase {
   tagline: string;
 }
 
+export interface MovieDetail extends MovieBase {
+  synopsis: string;
+  release_date: string; // 'YYYY-MM-DD'
+  director: string;
+  producer: string;
+  writer: string;
+  cast_members: string[];
+}
+
 export interface Movie extends MovieBase {
   booked: number;
 }

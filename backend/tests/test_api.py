@@ -167,3 +167,27 @@ def test_old_database_gains_purchase_columns(tmp_path):
     db.init(conn)  # safe to run again
     assert [tuple(r) for r in conn.execute("SELECT id, purchased_at, price_paid FROM booking")] == [(1, None, 14.5)]
     conn.close()
+
+
+def test_movie_details(client):
+    r = client.get("/api/movies/3/")
+    assert r.status_code == 200
+    m = r.json()
+    assert m["name"] == "Red Comet" and m["runtime_min"] == 141
+    assert m["synopsis"] and m["director"] and m["producer"] and m["writer"]
+    assert len(m["release_date"]) == 10 and m["cast_members"] and all(isinstance(c, str) for c in m["cast_members"])
+    assert client.get("/api/movies/999/").status_code == 404
+
+
+def test_old_database_gains_movie_details(tmp_path):
+    conn = db.connect(str(tmp_path / "old.db"))
+    db.init(conn)
+    for col in ("synopsis", "release_date", "director", "producer", "writer", "cast_members"):
+        conn.execute(f"ALTER TABLE movies DROP COLUMN {col}")  # the schema before this change
+    conn.execute("INSERT INTO movies (name, image_bucket) VALUES ('Red Comet', 'x'), ('Not In The List', 'y')")
+    db.init(conn)
+    db.init(conn)  # safe to run again
+    rows = {r["name"]: r for r in conn.execute("SELECT * FROM movies")}
+    assert rows["Red Comet"]["director"] and rows["Red Comet"]["cast_members"].startswith("[")
+    assert rows["Not In The List"]["synopsis"] == "" and rows["Not In The List"]["cast_members"] == "[]"
+    conn.close()

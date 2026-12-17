@@ -102,6 +102,18 @@ header .btn.gold { background: var(--gold); }
 .order-body { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 16px; align-items: start; margin-bottom: 14px; }
 .order .btn.gold { width: 100%; }
 
+/* movie page tabs and details */
+.ptabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 24px; }
+.ptab { min-height: 44px; padding: 0 18px; background: transparent; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; color: var(--mute); font: 600 16px Inter, sans-serif; cursor: pointer; }
+.ptab[aria-selected=true] { color: var(--ink); border-bottom-color: var(--gold); }
+.facts { max-width: 760px; }
+.facts h2 { font-size: 30px; margin-bottom: 8px; }
+.facts p { margin: 0 0 24px; font-size: 18px; max-width: 62ch; }
+.facts dl { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 12px 20px; margin: 0; }
+.facts dt { color: var(--mute); font-weight: 600; }
+.facts dd { margin: 0; }
+@media (max-width: 560px) { .facts dl { grid-template-columns: minmax(0, 1fr); gap: 2px; } .facts dd { margin-bottom: 12px; } }
+
 /* theaters */
 .tl { display: grid; gap: 16px; }
 .thc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 20px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
