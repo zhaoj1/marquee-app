@@ -118,9 +118,15 @@ header .btn.gold { background: var(--gold); }
 .thc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 20px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
 .thc h3 { font-size: 28px; }
 .thc p { margin: 4px 0 0; color: var(--mute); }
-.mini { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.mini a { text-decoration: none; font-size: 13px; font-weight: 600; }
-.mini a span { display: block; margin-top: 6px; }
+.car { position: relative; min-width: 0; }
+.car-track { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.car-track::-webkit-scrollbar { display: none; }
+.car-track a { flex: 0 0 calc((100% - 24px) / 3); min-width: 0; scroll-snap-align: start; text-decoration: none; font-size: 13px; font-weight: 600; }
+.car-track a span { display: block; margin-top: 6px; }
+.car-btn { position: absolute; top: calc(50% - 28px); transform: translateY(-50%); width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: inherit; font-size: 22px; line-height: 1; cursor: pointer; box-shadow: 0 4px 12px #0008; }
+.car-btn.prev { left: 6px; }
+.car-btn.next { right: 6px; }
+.car-btn:disabled { opacity: .35; cursor: default; }
 @media (max-width: 700px) { .thc { grid-template-columns: minmax(0, 1fr); } }
 
 /* tickets */

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, messageOf } from '../api';
+import { MovieCarousel } from '../components/MovieCarousel';
 import { Poster } from '../components/Poster';
 import type { Movie, TheaterSummary } from '../types';
 import { useDebounced } from '../useDebounced';
@@ -44,7 +45,7 @@ export function Theaters() {
                   <h3>{t.name}</h3>
                   <p>{t.location} · {t.screens} screens</p>
                 </div>
-                <div className="mini">
+                <MovieCarousel label={`Now playing at ${t.name}`}>
                   {t.now_playing.map((id) => {
                     const m = movieById.get(id);
                     return m ? (
@@ -54,7 +55,7 @@ export function Theaters() {
                       </Link>
                     ) : null;
                   })}
-                </div>
+                </MovieCarousel>
               </article>
             ))}
           </div>

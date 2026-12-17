@@ -18,7 +18,7 @@ marquee-app/
         ├── types.ts    mirrors backend schemas
         ├── auth.tsx    session + sign-in / sign-up modal
         ├── pages/      Home, MoviePage (Showtimes and Details tabs), Checkout, Booked, Theaters, Tickets, Profile
-        └── components/ Header, Poster, QuantityPicker, TicketStub, TicketModal, BookingModal, ApiLog
+        └── components/ Header, Poster, MovieCarousel, QuantityPicker, TicketStub, TicketModal, BookingModal, ApiLog
 ```
 
 ## Run it
