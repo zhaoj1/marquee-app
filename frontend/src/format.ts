@@ -1,4 +1,4 @@
-import type { Booking } from './types';
+import type { Booking, BookingDetail } from './types';
 
 // Showing times are local 'YYYY-MM-DDTHH:MM' strings; parse them as local time
 // (new Date('YYYY-MM-DD') would be read as UTC).
@@ -48,3 +48,15 @@ export function purchases<T extends Booking>(tickets: T[]) {
 }
 
 export const boughtLabel = (at: string) => (at ? `Bought ${fmtDay(at)}, ${fmtTime(at)}` : 'Purchase time not recorded');
+
+// One group per showing (each booking row is one ticket), in the order the tickets arrive.
+export function groupByShowing(bookings: BookingDetail[]): BookingDetail[][] {
+  const groups = new Map<string, BookingDetail[]>();
+  for (const b of bookings) {
+    const key = groupKey([b]);
+    groups.set(key, [...(groups.get(key) ?? []), b]);
+  }
+  return [...groups.values()];
+}
+
+export const groupKey = (group: BookingDetail[]) => `${group[0].showing_id}:${group[0].status}`;

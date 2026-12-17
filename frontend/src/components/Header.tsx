@@ -32,7 +32,7 @@ export function Header() {
         <div id="who">
           {user ? (
             <>
-              <span className="hi">Hi, {user.name.split(' ')[0]}</span>
+              <Link className="hi" to="/profile" aria-current={pathname.startsWith('/profile') ? 'page' : undefined}>Hi, {user.name.split(' ')[0]}</Link>
               <button className="btn" type="button" onClick={() => void logout()}>Sign out</button>
             </>
           ) : (

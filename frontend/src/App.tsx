@@ -7,6 +7,7 @@ import { Booked } from './pages/Booked';
 import { Checkout } from './pages/Checkout';
 import { Home } from './pages/Home';
 import { MoviePage } from './pages/MoviePage';
+import { Profile } from './pages/Profile';
 import { Theaters } from './pages/Theaters';
 import { Tickets } from './pages/Tickets';
 import { ToastProvider } from './toast';
@@ -31,6 +32,7 @@ export function App() {
             <Route path="/booked" element={<Booked />} />
             <Route path="/theaters" element={<Theaters />} />
             <Route path="/tickets" element={<Tickets />} />
+            <Route path="/profile" element={<Profile />} />
             <Route path="*" element={
               <section className="band"><div className="wrap"><h1 className="h1s">Page not found</h1><Link className="back" to="/">Back to movies</Link></div></section>
             } />
