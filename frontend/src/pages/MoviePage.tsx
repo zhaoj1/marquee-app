@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api, ApiError, messageOf } from '../api';
 import { useAuth } from '../auth';
 import { Poster } from '../components/Poster';
-import { QuantityPicker } from '../components/QuantityPicker';
+import { BookingModal } from '../components/BookingModal';
 import { dayLabel, fmtDate, fmtDay, fmtTime, isPast, money, runtime } from '../format';
 import type { MovieDetail, Showing, Theater } from '../types';
 
@@ -59,6 +59,8 @@ export function MoviePage() {
   const maxQty = pick ? Math.max(1, pick.seats_left) : Infinity;
   useEffect(() => { setQty((q) => Math.min(Math.max(q, 1), maxQty)); }, [maxQty]);
 
+  const closeBooking = useCallback(() => setPickId(null), []);
+
   // Signed-out visitors sign in (or create an account) first, then carry on to the review page.
   function review() {
     if (!pick) return;
@@ -110,67 +112,47 @@ export function MoviePage() {
               </dl>
             </div>
           ) : (
-            <div className="two">
-              <div>
-                <div className="bar">
-                  <div className="tabs" role="tablist">
-                    {days.map((d) => (
-                      <button key={d} type="button" role="tab" className="tab" aria-selected={d === day}
-                        onClick={() => { setDay(d); setPickId(null); }}>
-                        {dayLabel(d)} · {fmtDay(`${d}T00:00`)}
-                      </button>
-                    ))}
+            <>
+              <div className="bar">
+                <div className="tabs" role="tablist">
+                  {days.map((d) => (
+                    <button key={d} type="button" role="tab" className="tab" aria-selected={d === day}
+                      onClick={() => { setDay(d); setPickId(null); }}>
+                      {dayLabel(d)} · {fmtDay(`${d}T00:00`)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {error && <p className="err">{error}</p>}
+              {byTheater.length === 0 && <p className="empty">No showings this day.</p>}
+              {byTheater.map(({ theater, shows: ts }) => (
+                <div className="th" key={theater.id}>
+                  <h3>{theater.name}</h3>
+                  <p>{theater.location}</p>
+                  <div className="chips">
+                    {ts.map((s) => {
+                      const past = isPast(s.time);
+                      const sold = s.seats_left <= 0;
+                      return (
+                        <button key={s.id} type="button" className="chip" aria-pressed={s.id === pickId}
+                          disabled={past || sold} onClick={() => { setPickId(s.id); setError(''); }}>
+                          <b>{fmtTime(s.time)}</b>
+                          <span>{money(s.price)} · {past ? 'Started' : sold ? 'Sold out' : `${s.seats_left} seats left`}</span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
-                {byTheater.length === 0 && <p className="empty">No showings this day.</p>}
-                {byTheater.map(({ theater, shows: ts }) => (
-                  <div className="th" key={theater.id}>
-                    <h3>{theater.name}</h3>
-                    <p>{theater.location}</p>
-                    <div className="chips">
-                      {ts.map((s) => {
-                        const past = isPast(s.time);
-                        const sold = s.seats_left <= 0;
-                        return (
-                          <button key={s.id} type="button" className="chip" aria-pressed={s.id === pickId}
-                            disabled={past || sold} onClick={() => { setPickId(s.id); setError(''); }}>
-                            <b>{fmtTime(s.time)}</b>
-                            <span>{money(s.price)} · {past ? 'Started' : sold ? 'Sold out' : `${s.seats_left} seats left`}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <aside className="checkout" aria-live="polite">
-                {!pick ? (
-                  <>
-                    <h3>Book tickets</h3>
-                    <p>Pick a showtime to see seats and the total.</p>
-                    {error && <p className="err">{error}</p>}
-                  </>
-                ) : (
-                  <>
-                    <div className="ticket-top">
-                      <h3>{movie.name}</h3>
-                      <p>{pick.theater.name}</p>
-                      <p>{fmtDay(pick.time)} · {fmtTime(pick.time)}</p>
-                    </div>
-                    <p>{money(pick.price)} per ticket · {pick.seats_left} seats left</p>
-                    <QuantityPicker value={qty} max={maxQty} onChange={setQty} />
-                    <div className="total"><span>Total</span><b>{money(pick.price * qty)}</b></div>
-                    <button className="btn gold" type="button" disabled={!ready || pick.seats_left <= 0} onClick={review}>
-                      {user || !ready ? 'Review order' : 'Sign in to book'}
-                    </button>
-                  </>
-                )}
-              </aside>
-            </div>
+              ))}
+            </>
           )}
         </div>
       </section>
+
+      {pick && (
+        <BookingModal movieName={movie.name} showing={pick} qty={qty} max={maxQty} signedIn={!!user} ready={ready}
+          onQty={setQty} onReview={review} onClose={closeBooking} />
+      )}
     </>
   );
 }

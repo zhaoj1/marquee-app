@@ -67,8 +67,6 @@ header .btn.gold { background: var(--gold); }
 .mv { background: radial-gradient(120% 90% at 80% 0%, #4a0d1a 0%, var(--bg) 70%); }
 .mv-in { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: clamp(20px, 4vw, 48px); align-items: end; }
 @media (max-width: 640px) { .mv-in { grid-template-columns: minmax(0, 1fr); } .mv-in .poster { max-width: 200px; } }
-.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); gap: 28px; align-items: start; }
-@media (max-width: 900px) { .two { grid-template-columns: minmax(0, 1fr); } }
 .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
 .tab { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--ink); font: 600 15px Inter, sans-serif; cursor: pointer; }
 .tab[aria-selected=true] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
@@ -156,6 +154,18 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: s
 .buys small { flex-basis: 100%; color: var(--mute); overflow-wrap: anywhere; }
 .stub .buys { grid-column: 1 / -1; }
 .stub .buys li:last-child { padding-bottom: 0; }
+
+/* booking modal */
+.modal.booking { max-width: 480px; padding: 28px; position: relative; }
+.booking .x { position: absolute; top: 12px; right: 12px; float: none; }
+.booking h2 { margin-bottom: 32px; }
+.booking .ticket-top { margin: 0 -28px 22px; padding: 20px 28px; background: var(--red); color: #fff; border-bottom: 2px dashed #ffffff66; }
+.booking .ticket-top h3 { font-size: 30px; margin-bottom: 10px; }
+.booking .ticket-top p { margin: 6px 0 0; color: #ffe3e8; }
+.booking > p { margin: 0; color: var(--mute); }
+.booking .qty { margin: 22px 0; gap: 14px; }
+.booking .total { margin: 0; padding-top: 18px; }
+.booking .btn { margin-top: 22px; }
 
 /* ticket details modal */
 .details h2 { margin-bottom: 14px; }

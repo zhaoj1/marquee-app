@@ -41,7 +41,6 @@ export function Home() {
               <p className="tag">{top.tagline}</p>
               <div className="row">
                 <Link className="btn gold" to={`/movies/${top.id}`}>Get showtimes</Link>
-                <Link className="btn ghost" to="/theaters">Find a theater</Link>
               </div>
             </div>
           </div>
